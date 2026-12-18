@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: |cff3fc7ebMage|r|cffffd100Farm|r
+## Notes: Mage instance farming tracker for raw gold, loot value, GPH, run times, deaths, lockouts, and progression.
+## Author: Antigravity
+## Version: 1.0.0
+## IconTexture: Interface\Icons\Spell_Frost_FrostBolt02
+## OptionalDeps: ForeverDungeonJournal, Auctionator, TradeSkillMaster
+## SavedVariables: MageFarmDB
+## SavedVariablesPerCharacter: MageFarmCharDB
+## AddonCompartmentFunc: MageFarm_OnAddonCompartmentClick
+
+Core\Init.lua
+Data\Dungeons.lua
+Core\Pricing.lua
+Core\Lockouts.lua
+Core\Progress.lua
+Core\RunTracker.lua
+UI\Theme.lua
+UI\CelebrationToast.lua
+UI\DungeonPicker.lua
+UI\DetailView.lua
+UI\HomeView.lua
+UI\LiveHUD.lua
+Core\Minimap.lua
