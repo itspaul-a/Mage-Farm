@@ -229,6 +229,7 @@ function MF.InitDB()
     MF.sessionStart = MF.Now()
     MF.sessionStats = {
         runs = 0,
+        failedRuns = 0,
         rawGold = 0,
         itemValue = 0,
         repairCost = 0,

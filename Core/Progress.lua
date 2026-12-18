@@ -82,7 +82,9 @@ function MF.Progress.GetDungeonStats(dungeonKey, includeActive)
 
     local stats = {
         dungeonKey = dungeonKey,
-        runsCount = #runs,
+        runsCount = 0,
+        failedRuns = 0,
+        totalAttempts = 0,
         activeRun = active,
         cleanRuns = 0,
         cleanRate = 0,
@@ -95,6 +97,7 @@ function MF.Progress.GetDungeonStats(dungeonKey, includeActive)
         netValue = 0,
         totalInsideSec = 0,
         totalOutsideSec = 0,
+        completedInsideSec = 0,
         avgTimeSec = 0,
         bestTimeSec = nil,
         bestTimeRunID = nil,
@@ -120,6 +123,7 @@ function MF.Progress.GetDungeonStats(dungeonKey, includeActive)
 
     -- Runs are stored oldest -> newest.
     for _, run in ipairs(runs) do
+        local isFailed = run.failed and true or false
         local raw = tonumber(run.rawGold) or 0
         local vendor = tonumber(run.vendorValue) or 0
         local ah = tonumber(run.ahValue) or 0
@@ -140,33 +144,41 @@ function MF.Progress.GetDungeonStats(dungeonKey, includeActive)
         stats.totalOutsideSec = stats.totalOutsideSec + (tonumber(run.outsideSeconds) or 0)
         stats.totalDeaths = stats.totalDeaths + deaths
 
-        if deaths == 0 then
-            stats.cleanRuns = stats.cleanRuns + 1
-            runningStreak = runningStreak + 1
-            if runningStreak > stats.bestCleanStreak then
-                stats.bestCleanStreak = runningStreak
-            end
-        else
+        if isFailed then
+            stats.failedRuns = stats.failedRuns + 1
             runningStreak = 0
-        end
+        else
+            stats.runsCount = stats.runsCount + 1
+            stats.completedInsideSec = stats.completedInsideSec + sec
 
-        if sec >= 15 and (not stats.bestTimeSec or sec < stats.bestTimeSec) then
-            stats.bestTimeSec = sec
-            stats.bestTimeRunID = run.id
-        end
+            if deaths == 0 then
+                stats.cleanRuns = stats.cleanRuns + 1
+                runningStreak = runningStreak + 1
+                if runningStreak > stats.bestCleanStreak then
+                    stats.bestCleanStreak = runningStreak
+                end
+            else
+                runningStreak = 0
+            end
 
-        if raw > stats.bestRawGold then
-            stats.bestRawGold = raw
-            stats.bestRawRunID = run.id
-        end
+            if sec >= 15 and (not stats.bestTimeSec or sec < stats.bestTimeSec) then
+                stats.bestTimeSec = sec
+                stats.bestTimeRunID = run.id
+            end
 
-        if total > stats.bestTotalValue then
-            stats.bestTotalValue = total
-        end
+            if raw > stats.bestRawGold then
+                stats.bestRawGold = raw
+                stats.bestRawRunID = run.id
+            end
 
-        if sec >= 15 and gph > stats.bestTotalGph then
-            stats.bestTotalGph = gph
-            stats.bestGphRunID = run.id
+            if total > stats.bestTotalValue then
+                stats.bestTotalValue = total
+            end
+
+            if sec >= 15 and gph > stats.bestTotalGph then
+                stats.bestTotalGph = gph
+                stats.bestGphRunID = run.id
+            end
         end
 
         local finishedAt = tonumber(run.endedAt) or tonumber(run.startedAt) or 0
@@ -177,6 +189,7 @@ function MF.Progress.GetDungeonStats(dungeonKey, includeActive)
         MergeNotableDrops(dropsByID, run.notableDrops)
     end
 
+    stats.totalAttempts = stats.runsCount + stats.failedRuns
     stats.currentCleanStreak = runningStreak
 
     -- Include live active run gold, loot, time, and deaths so UI updates in real time.
@@ -203,14 +216,14 @@ function MF.Progress.GetDungeonStats(dungeonKey, includeActive)
         MergeNotableDrops(dropsByID, active.notableDrops)
     end
 
-    local denomRuns = stats.runsCount > 0 and stats.runsCount or (active and 1 or 0)
+    local denomRuns = stats.runsCount > 0 and stats.runsCount or (stats.failedRuns > 0 and stats.failedRuns or (active and 1 or 0))
     if denomRuns > 0 then
         stats.netValue = stats.totalValue - stats.totalRepairCost
-        stats.cleanRate = stats.runsCount > 0 and ((stats.cleanRuns / stats.runsCount) * 100) or ((stats.totalDeaths == 0) and 100 or 0)
-        stats.avgTimeSec = stats.totalInsideSec / denomRuns
+        stats.cleanRate = stats.totalAttempts > 0 and ((stats.cleanRuns / stats.totalAttempts) * 100) or ((stats.totalDeaths == 0) and 100 or 0)
+        stats.avgTimeSec = stats.runsCount > 0 and (stats.completedInsideSec / stats.runsCount) or (stats.totalInsideSec / denomRuns)
         stats.avgRawGold = stats.totalRawGold / denomRuns
         stats.avgTotalValue = stats.totalValue / denomRuns
-        stats.avgDeaths = stats.totalDeaths / denomRuns
+        stats.avgDeaths = stats.totalDeaths / math.max(1, stats.totalAttempts > 0 and stats.totalAttempts or denomRuns)
         if stats.totalInsideSec > 0 then
             stats.avgRawGph = (stats.totalRawGold * 3600) / stats.totalInsideSec
             stats.avgTotalGph = (stats.totalValue * 3600) / stats.totalInsideSec
@@ -250,8 +263,14 @@ end
 
 function MF.Progress.GetGlobalSummary(includeActive)
     local runs = MF.GetAllScopedRuns()
+    local completedRuns, failedRuns = 0, 0
     local totalRaw, totalLoot, totalRepair, totalSec, totalDeaths = 0, 0, 0, 0, 0
     for _, run in ipairs(runs) do
+        if run.failed then
+            failedRuns = failedRuns + 1
+        else
+            completedRuns = completedRuns + 1
+        end
         totalRaw = totalRaw + (tonumber(run.rawGold) or 0)
         totalLoot = totalLoot + (tonumber(run.vendorValue) or 0) + (tonumber(run.ahValue) or 0)
         totalRepair = totalRepair + (tonumber(run.repairCost) or 0)
@@ -277,7 +296,8 @@ function MF.Progress.GetGlobalSummary(includeActive)
     local currentCopper = (mode == "wallet") and walletCopper or totalEarned
 
     return {
-        totalRuns = #runs,
+        totalRuns = completedRuns,
+        failedRuns = failedRuns,
         totalRaw = totalRaw,
         totalLoot = totalLoot,
         totalEarned = totalEarned,

@@ -77,6 +77,7 @@ local function CreateNewRun(dungeonKey, instanceID, wingConfirmed)
         repairCost = 0,
         deaths = 0,
         deathTimes = {},
+        failed = false,
         mobsKilled = 0,
         lootCount = 0,
         notableDrops = {},
@@ -84,7 +85,7 @@ local function CreateNewRun(dungeonKey, instanceID, wingConfirmed)
     }
 end
 
-function MF.RunTracker.FinishRun(forceDiscard)
+function MF.RunTracker.FinishRun(forceDiscard, isFailed)
     local run = MF.RunTracker.GetActiveRun()
     if not run then return false end
 
@@ -97,8 +98,10 @@ function MF.RunTracker.FinishRun(forceDiscard)
         return false
     end
 
+    isFailed = isFailed and true or false
     local totalValue = (run.rawGold or 0) + (run.vendorValue or 0) + (run.ahValue or 0)
-    local isEmpty = (run.insideSeconds or 0) < 15
+    local isEmpty = not isFailed
+        and (run.insideSeconds or 0) < 15
         and totalValue == 0
         and (run.deaths or 0) == 0
         and (run.mobsKilled or 0) == 0
@@ -117,6 +120,7 @@ function MF.RunTracker.FinishRun(forceDiscard)
     MF.db.nextRunID = MF.db.nextRunID + 1
     run.endedAt = MF.Now()
     run.isInside = false
+    run.failed = isFailed
     run.lastClock = nil
     run.pendingItems = nil
 
@@ -130,7 +134,11 @@ function MF.RunTracker.FinishRun(forceDiscard)
 
     -- Update live session summary.
     if MF.sessionStats then
-        MF.sessionStats.runs = MF.sessionStats.runs + 1
+        if isFailed then
+            MF.sessionStats.failedRuns = (MF.sessionStats.failedRuns or 0) + 1
+        else
+            MF.sessionStats.runs = MF.sessionStats.runs + 1
+        end
         MF.sessionStats.rawGold = MF.sessionStats.rawGold + (run.rawGold or 0)
         MF.sessionStats.itemValue = MF.sessionStats.itemValue + (run.vendorValue or 0) + (run.ahValue or 0)
         MF.sessionStats.repairCost = MF.sessionStats.repairCost + (run.repairCost or 0)
@@ -138,7 +146,7 @@ function MF.RunTracker.FinishRun(forceDiscard)
         MF.sessionStats.deaths = MF.sessionStats.deaths + (run.deaths or 0)
     end
 
-    local achievements = MF.Progress.EvaluateCompletion(run.dungeonKey, run, prevStats, prevGlobal)
+    local achievements = isFailed and {} or MF.Progress.EvaluateCompletion(run.dungeonKey, run, prevStats, prevGlobal)
 
     MF:FireCallback("RUN_UPDATED")
     MF:FireCallback("RUN_FINISHED", run, achievements)

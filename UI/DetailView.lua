@@ -319,10 +319,11 @@ function MF.UI.RefreshDetail(dungeonKey)
     ))
 
     k[5].val:SetText(string.format("%d Deaths  |cff4ade80(%.0f%% Clean)|r", st.totalDeaths, st.cleanRate))
-    k[5].sub:SetText(string.format("Clean Streak: %d  •  Best Streak: %d", st.currentCleanStreak, st.bestCleanStreak))
+    k[5].sub:SetText(string.format("Failed: |cffff6b6b%d|r  •  Streak: %d  •  Best: %d", st.failedRuns, st.currentCleanStreak, st.bestCleanStreak))
 
     k[6].val:SetText(MF.FormatCoins(st.netValue))
-    k[6].sub:SetText(string.format("%d Runs  •  Repairs: %s", st.runsCount, MF.FormatCoins(st.totalRepairCost, true)))
+    local failedRunSummary = st.failedRuns > 0 and string.format(" (|cffff6b6b%d failed|r)", st.failedRuns) or ""
+    k[6].sub:SetText(string.format("%d Runs%s  •  Repairs: %s", st.runsCount, failedRunSummary, MF.FormatCoins(st.totalRepairCost, true)))
 
     -- Mix breakdown
     if st.totalValue > 0 then
@@ -381,7 +382,13 @@ function MF.UI.RefreshDetail(dungeonKey)
                     local r = self._run
                     if not r then return end
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:AddLine(self._isLive and "Active Run (Live)" or ("Run #" .. tostring(r.id or idx)), 0.25, 0.78, 0.92)
+                    if self._isLive then
+                        GameTooltip:AddLine("Active Run (Live)", 0.25, 0.78, 0.92)
+                    elseif r.failed then
+                        GameTooltip:AddLine("Run #" .. tostring(r.id or idx) .. " (Failed)", 0.97, 0.44, 0.44)
+                    else
+                        GameTooltip:AddLine("Run #" .. tostring(r.id or idx), 0.25, 0.78, 0.92)
+                    end
                     GameTooltip:AddDoubleLine("Inside Time:", MF.FormatDuration(r.insideSeconds), 0.8, 0.85, 0.95, 1, 1, 1)
                     if (r.outsideSeconds or 0) > 0 then
                         GameTooltip:AddDoubleLine("Outside Time:", MF.FormatDuration(r.outsideSeconds), 0.8, 0.85, 0.95, 0.75, 0.75, 0.8)
@@ -399,6 +406,7 @@ function MF.UI.RefreshDetail(dungeonKey)
                     GameTooltip:AddLine(" ")
                     if self._isLive then
                         GameTooltip:AddLine("Left-click to finish & save this run now", 0.3, 0.9, 0.5)
+                        GameTooltip:AddLine("Shift+Left-click to mark run as failed", 0.98, 0.70, 0.24)
                         GameTooltip:AddLine("Right-click to discard active run", 0.97, 0.44, 0.44)
                     else
                         GameTooltip:AddLine("Right-click to delete this run", 0.97, 0.44, 0.44)
@@ -406,7 +414,14 @@ function MF.UI.RefreshDetail(dungeonKey)
                     GameTooltip:Show()
                 end)
                 row:SetScript("OnLeave", function(self)
-                    local bg = self._isLive and { 0.08, 0.18, 0.28, 0.96 } or MF.UI.COL.card
+                    local bg
+                    if self._isLive then
+                        bg = { 0.08, 0.18, 0.28, 0.96 }
+                    elseif self._isFailed then
+                        bg = { 0.20, 0.08, 0.10, 0.96 }
+                    else
+                        bg = MF.UI.COL.card
+                    end
                     self:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 1)
                     GameTooltip:Hide()
                 end)
@@ -414,8 +429,11 @@ function MF.UI.RefreshDetail(dungeonKey)
                     if self._isLive then
                         if button == "RightButton" then
                             MF.RunTracker.FinishRun(true)
+                        elseif IsShiftKeyDown and IsShiftKeyDown() then
+                            MF.RunTracker.FinishRun(false, true)
+                            MF.Print("Active run marked as failed and saved.")
                         else
-                            MF.RunTracker.FinishRun(false)
+                            MF.RunTracker.FinishRun(false, false)
                         end
                     elseif button == "RightButton" and self._run then
                         MF.RunTracker.DeleteRun(self._dungeonKey, self._run.id)
@@ -427,9 +445,12 @@ function MF.UI.RefreshDetail(dungeonKey)
 
             row._run = run
             row._isLive = isLive
+            row._isFailed = (not isLive) and (run.failed and true or false)
             row._dungeonKey = dungeonKey
             if isLive then
                 MF.UI.ApplyBackdrop(row, { 0.08, 0.18, 0.28, 0.96 }, MF.UI.COL.accent, 1)
+            elseif row._isFailed then
+                MF.UI.ApplyBackdrop(row, { 0.20, 0.08, 0.10, 0.96 }, MF.UI.COL.bad, 1)
             else
                 MF.UI.ApplyBackdrop(row, MF.UI.COL.card, MF.UI.COL.border, 1)
             end
@@ -444,6 +465,8 @@ function MF.UI.RefreshDetail(dungeonKey)
             local pbTag = ""
             if isLive then
                 pbTag = " |cff3fc7eb[LIVE]|r"
+            elseif row._isFailed then
+                pbTag = " |cffff6b6b[FAILED]|r"
             else
                 if run.id == st.bestTimeRunID then pbTag = pbTag .. " |cff4ade80[FAST]|r" end
                 if run.id == st.bestRawRunID then pbTag = pbTag .. " |cffffd100[RAW PB]|r" end
@@ -458,8 +481,16 @@ function MF.UI.RefreshDetail(dungeonKey)
             ))
 
             local deathStr = deaths == 0 and "|cff4ade800 deaths|r" or string.format("|cffff6b6b%d %s|r", deaths, deaths == 1 and "death" or "deaths")
+            local whenStr
+            if isLive then
+                whenStr = "In progress (click: save, Shift+click: fail)"
+            elseif row._isFailed then
+                whenStr = "|cffff6b6bFailed|r • " .. MF.FormatAgo(run.endedAt or run.startedAt)
+            else
+                whenStr = MF.FormatAgo(run.endedAt or run.startedAt)
+            end
             row.subLine:SetText(string.format("%s  •  %s  •  %s",
-                isLive and "In progress (click to save)" or MF.FormatAgo(run.endedAt or run.startedAt),
+                whenStr,
                 deathStr,
                 run.charKey or ""
             ))

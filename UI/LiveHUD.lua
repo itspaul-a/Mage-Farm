@@ -21,7 +21,7 @@ local function EnsureHUD()
     if hudFrame then return hudFrame end
 
     local f = CreateFrame("Frame", "MageFarmHUDFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    f:SetSize(242, 168)
+    f:SetSize(266, 168)
     f:SetFrameStrata("MEDIUM")
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
@@ -89,7 +89,7 @@ local function EnsureHUD()
     f.lockLine = lockLine
 
     -- Bottom action buttons
-    local finishBtn = MF.UI.CreateButton(f, 70, 22, "Finish", "primary")
+    local finishBtn = MF.UI.CreateButton(f, 60, 22, "Finish", "primary")
     finishBtn:SetPoint("BOTTOMLEFT", 8, 8)
     finishBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     finishBtn:SetScript("OnClick", function(_, button)
@@ -97,7 +97,7 @@ local function EnsureHUD()
             MF.RunTracker.FinishRun(true)
             MF.Print("Active run discarded.")
         else
-            local ok = MF.RunTracker.FinishRun(false)
+            local ok = MF.RunTracker.FinishRun(false, false)
             if not ok then
                 MF.Print("Run had no activity yet or no active run.")
             end
@@ -111,8 +111,30 @@ local function EnsureHUD()
     end)
     finishBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    local resetBtn = MF.UI.CreateButton(f, 70, 22, "Reset")
-    resetBtn:SetPoint("LEFT", finishBtn, "RIGHT", 6, 0)
+    local failBtn = MF.UI.CreateButton(f, 56, 22, "Failed", "danger")
+    failBtn:SetPoint("LEFT", finishBtn, "RIGHT", 6, 0)
+    failBtn:SetScript("OnClick", function()
+        local ok = MF.RunTracker.FinishRun(false, true)
+        if ok then
+            MF.Print("Active run marked as failed and saved.")
+        else
+            MF.Print("No active run to mark as failed.")
+        end
+    end)
+    failBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Mark Active Run as Failed", 0.97, 0.44, 0.44)
+        GameTooltip:AddLine("Saves gold, loot, repairs & deaths without counting as a completed run or setting PBs.", 0.8, 0.85, 0.95, true)
+        local sessFailed = MF.sessionStats and MF.sessionStats.failedRuns or 0
+        if sessFailed > 0 then
+            GameTooltip:AddDoubleLine("Failed (Session):", tostring(sessFailed), 0.75, 0.85, 0.95, 0.97, 0.44, 0.44)
+        end
+        GameTooltip:Show()
+    end)
+    failBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    local resetBtn = MF.UI.CreateButton(f, 60, 22, "Reset")
+    resetBtn:SetPoint("LEFT", failBtn, "RIGHT", 6, 0)
     resetBtn:SetScript("OnClick", function()
         if IsInInstance and IsInInstance() then
             MF.Print("Step outside the instance before resetting.")
@@ -123,7 +145,7 @@ local function EnsureHUD()
         end
     end)
 
-    local openBtn = MF.UI.CreateButton(f, 70, 22, "Stats", "gold")
+    local openBtn = MF.UI.CreateButton(f, 56, 22, "Stats", "gold")
     openBtn:SetPoint("LEFT", resetBtn, "RIGHT", 6, 0)
     openBtn:SetScript("OnClick", function()
         MF.UI.ToggleMainWindow()

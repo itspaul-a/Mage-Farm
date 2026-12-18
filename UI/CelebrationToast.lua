@@ -65,7 +65,12 @@ function MF.UI.ShowCompletionToast(run, achievements)
     local deaths = run.deaths or 0
 
     local hasReward = achievements and #achievements > 0
-    if hasReward then
+    if run.failed then
+        f:SetBackdropBorderColor(MF.UI.COL.bad[1], MF.UI.COL.bad[2], MF.UI.COL.bad[3], 1)
+        f.header:SetText(run.dungeonKey .. "  |cffff6b6b— Run Failed|r")
+        f.highlight:SetText("Logged as failed run • Click to view dungeon stats")
+        f.highlight:SetTextColor(MF.UI.COL.bad[1], MF.UI.COL.bad[2], MF.UI.COL.bad[3], 1)
+    elseif hasReward then
         f:SetBackdropBorderColor(MF.UI.COL.gold[1], MF.UI.COL.gold[2], MF.UI.COL.gold[3], 1)
         f.header:SetText(run.dungeonKey .. "  |cff4ade80— " .. achievements[1].title .. "|r")
         f.highlight:SetText(achievements[1].detail or "Click to inspect run stats")
@@ -85,7 +90,7 @@ function MF.UI.ShowCompletionToast(run, achievements)
         deaths
     ))
 
-    if MF.db.settings.playSounds and PlaySound and SOUNDKIT then
+    if not run.failed and MF.db.settings.playSounds and PlaySound and SOUNDKIT then
         local kit = hasReward and (SOUNDKIT.UI_QUEST_ROLLING_FORWARD_01 or SOUNDKIT.IG_QUEST_COMPLETE) or SOUNDKIT.IG_QUEST_LIST_COMPLETE
         if kit then pcall(PlaySound, kit) end
     end

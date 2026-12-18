@@ -100,8 +100,11 @@ SlashCmdList["MAGEFARM"] = function(msg)
     elseif cmd == "hud" then
         MF.UI.ToggleHUD()
     elseif cmd == "finish" or cmd == "end" then
-        local ok = MF.RunTracker.FinishRun(false)
+        local ok = MF.RunTracker.FinishRun(false, false)
         MF.Print(ok and "Active run saved." or "No active run with activity to save.")
+    elseif cmd == "fail" or cmd == "failed" then
+        local ok = MF.RunTracker.FinishRun(false, true)
+        MF.Print(ok and "Active run marked as failed and saved." or "No active run to mark as failed.")
     elseif cmd == "discard" then
         MF.RunTracker.FinishRun(true)
         MF.Print("Active run discarded.")
@@ -142,7 +145,7 @@ SlashCmdList["MAGEFARM"] = function(msg)
             MF.Print("ActiveRun=nil")
         end
     else
-        MF.Print("Commands: /mf (window), /mf hud, /mf finish, /mf discard, /mf reset, /mf minimap, /mf debug")
+        MF.Print("Commands: /mf (window), /mf hud, /mf finish, /mf fail, /mf discard, /mf reset, /mf minimap, /mf debug")
     end
 end
 

@@ -202,8 +202,9 @@ local function CreateDungeonCard(parent)
             GameTooltip:AddLine(string.format("Levels %s (%s) — %s", info.levels, info.category, info.mageTip or ""), 0.80, 0.86, 0.95, true)
         end
         GameTooltip:AddLine(" ")
-        if st and st.runsCount > 0 then
+        if st and (st.runsCount > 0 or st.failedRuns > 0) then
             GameTooltip:AddDoubleLine("Completed Runs:", tostring(st.runsCount), 0.75, 0.82, 0.92, 1, 1, 1)
+            GameTooltip:AddDoubleLine("Failed Runs:", tostring(st.failedRuns), 0.75, 0.82, 0.92, 0.97, 0.44, 0.44)
             GameTooltip:AddDoubleLine("Total Raw Gold:", MF.FormatCoinsText(st.totalRawGold), 0.75, 0.82, 0.92, 1, 0.82, 0.2)
             GameTooltip:AddDoubleLine("Total w/ Loot:", MF.FormatCoinsText(st.totalValue), 0.75, 0.82, 0.92, 0.3, 0.9, 0.5)
             GameTooltip:AddDoubleLine("Avg Total GPH:", MF.FormatCoinsText(st.avgTotalGph) .. "/hr", 0.75, 0.82, 0.92, 1, 0.82, 0.2)
@@ -451,13 +452,17 @@ function MF.UI.RefreshHome()
     end
     local sessTotal = sessRaw + sessItem
     local sessGph = sessSec > 0 and ((sessTotal * 3600) / sessSec) or 0
+    local sessFailedStr = (sess.failedRuns or 0) > 0 and string.format(" |cffff6b6b(%d failed)|r", sess.failedRuns) or ""
+    local allFailedStr = (global.failedRuns or 0) > 0 and string.format(", %d failed", global.failedRuns) or ""
     root.sessionTxt:SetText(string.format(
-        "Session: |cff3fc7eb%d runs|r  •  Raw: %s  •  Total: %s  •  GPH: %s/hr    |cff7f8ea3(All-Time: %d runs, %s)|r",
+        "Session: |cff3fc7eb%d runs|r%s  •  Raw: %s  •  Total: %s  •  GPH: %s/hr    |cff7f8ea3(All-Time: %d runs%s, %s)|r",
         sess.runs or 0,
+        sessFailedStr,
         MF.FormatCoins(sessRaw, true),
         MF.FormatCoins(sessTotal, true),
         MF.FormatCoins(sessGph, true),
         global.totalRuns,
+        allFailedStr,
         MF.FormatCoins(global.totalEarned, true)
     ))
 
@@ -541,10 +546,12 @@ function MF.UI.RefreshHome()
         end
 
         card.title:SetText(info.name)
-        card.sub:SetText(string.format("Lv %s  •  %d %s  •  %d deaths",
+        local failedCardStr = st.failedRuns > 0 and string.format("  •  |cffff6b6b%d fail|r", st.failedRuns) or ""
+        card.sub:SetText(string.format("Lv %s  •  %d %s%s  •  %d deaths",
             info.levels,
             st.runsCount,
             st.runsCount == 1 and "run" or "runs",
+            failedCardStr,
             st.totalDeaths
         ))
 
@@ -553,7 +560,7 @@ function MF.UI.RefreshHome()
             local liveGph = (active.insideSeconds or 0) > 0 and ((liveTotal * 3600) / active.insideSeconds) or 0
             card.statLeft:SetText("Live " .. MF.FormatCoins(liveGph, true) .. "/hr")
             card.statRight:SetText("Raw: " .. MF.FormatCoins(active.rawGold or 0, true))
-        elseif st.runsCount > 0 then
+        elseif st.runsCount > 0 or st.failedRuns > 0 then
             card.statLeft:SetText("Avg " .. MF.FormatCoins(st.avgTotalGph, true) .. "/hr")
             card.statRight:SetText("Raw: " .. MF.FormatCoins(st.totalRawGold, true))
         else
