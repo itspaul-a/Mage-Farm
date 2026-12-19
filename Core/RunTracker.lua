@@ -172,7 +172,7 @@ local function EvaluateLocation()
     local dungeonKey, instanceID, wingConfirmed = MF.ResolveCurrentInstance()
     local active = MF.RunTracker.GetActiveRun()
 
-    if dungeonKey then
+    if dungeonKey and MF.IsDungeonSelected(dungeonKey) then
         AT_MERCHANT = false
         AT_MAIL_OR_TRADE = false
         if active then

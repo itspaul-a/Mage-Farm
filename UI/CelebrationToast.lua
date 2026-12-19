@@ -51,6 +51,9 @@ function MF.UI.ShowCompletionToast(run, achievements)
     if not run or not (MF.db and MF.db.settings and MF.db.settings.showToast) then
         return
     end
+    if not MF.IsDungeonSelected(run.dungeonKey) then
+        return
+    end
 
     local f = EnsureToast()
     f._dungeonKey = run.dungeonKey

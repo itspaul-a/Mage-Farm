@@ -4,6 +4,7 @@ MF.UI = MF.UI or {}
 
 local detailBuilt = false
 local currentKey
+local activeRunsTab = "history" -- "history", "time", "gold", "outcomes"
 local runRowPool = {}
 local dropRowPool = {}
 local dungeonGoalModal
@@ -221,11 +222,42 @@ local function EnsureDetailUI()
 
     local runsHeader = MF.UI.CreateFont(runsPanel, 12, MF.UI.COL.accent, "LEFT")
     runsHeader:SetPoint("TOPLEFT", 12, -10)
-    runsHeader:SetText("Run History  |cff7f8ea3(Right-click a run to delete)|r")
+    runsHeader:SetPoint("RIGHT", -240, 0)
+    runsHeader:SetText("Run History  |cff7f8ea3(Right-click to delete)|r")
+    root.runsHeader = runsHeader
+
+    -- Tab buttons at top-right of Run History panel
+    local tabDefs = {
+        { id = "history",  label = "History", w = 58 },
+        { id = "time",     label = "Time",    w = 46 },
+        { id = "gold",     label = "Gold",    w = 46 },
+        { id = "outcomes", label = "W/F",     w = 44 },
+    }
+    root.runsTabs = {}
+    local prevTab
+    for i = #tabDefs, 1, -1 do
+        local def = tabDefs[i]
+        local btn = MF.UI.CreateButton(runsPanel, def.w, 20, def.label)
+        if not prevTab then
+            btn:SetPoint("TOPRIGHT", -10, -7)
+        else
+            btn:SetPoint("RIGHT", prevTab, "LEFT", -4, 0)
+        end
+        btn._tabID = def.id
+        btn:SetScript("OnClick", function()
+            activeRunsTab = def.id
+            if currentKey then
+                MF.UI.RefreshDetail(currentKey)
+            end
+        end)
+        root.runsTabs[def.id] = btn
+        prevTab = btn
+    end
 
     local runsScroll = CreateFrame("ScrollFrame", "MageFarmDetailRunsScroll", runsPanel, "UIPanelScrollFrameTemplate")
     runsScroll:SetPoint("TOPLEFT", 10, -32)
     runsScroll:SetPoint("BOTTOMRIGHT", -28, 10)
+    root.runsScroll = runsScroll
 
     local runsContent = CreateFrame("Frame", nil, runsScroll)
     runsContent:SetWidth(506)
@@ -237,6 +269,8 @@ local function EnsureDetailUI()
     runsEmpty:SetPoint("CENTER", runsScroll, "CENTER", 0, 0)
     runsEmpty:SetText("No runs logged in this dungeon yet.\nEnter the portal and start pulling!")
     root.runsEmpty = runsEmpty
+
+    root.graphState = MF.UI.RunGraphs.Create(runsPanel)
 
     local dropsPanel = CreateFrame("Frame", nil, root, BackdropTemplateMixin and "BackdropTemplate" or nil)
     dropsPanel:SetPoint("TOPLEFT", runsPanel, "TOPRIGHT", 10, 0)
@@ -335,169 +369,206 @@ function MF.UI.RefreshDetail(dungeonKey)
         root.mixLabel:SetText("Raw: 0%  •  Vendor: 0%  •  AH: 0%")
     end
 
-    -- Populate Run History (live active run first if in this dungeon, then newest completed first)
-    local runs = MF.GetScopeRuns(dungeonKey)
-    local displayList = {}
-    if st.activeRun then
-        displayList[#displayList + 1] = { isLive = true, run = st.activeRun }
-    end
-    for i = #runs, 1, -1 do
-        displayList[#displayList + 1] = { isLive = false, run = runs[i] }
-    end
-
-    for _, row in ipairs(runRowPool) do row:Hide() end
-
-    if #displayList == 0 then
-        root.runsEmpty:Show()
-        root.runsContent:SetHeight(120)
-    else
-        root.runsEmpty:Hide()
-        local rowH, gap = 36, 4
-        for idx, item in ipairs(displayList) do
-            local run = item.run
-            local isLive = item.isLive
-            local row = runRowPool[idx]
-            if not row then
-                row = CreateFrame("Button", nil, root.runsContent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-                row:SetHeight(rowH)
-                row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-                MF.UI.ApplyBackdrop(row, MF.UI.COL.card, MF.UI.COL.border, 1)
-
-                local mainLine = MF.UI.CreateFont(row, 11, MF.UI.COL.text, "LEFT")
-                mainLine:SetPoint("TOPLEFT", 10, -5)
-                mainLine:SetPoint("RIGHT", -90, 0)
-                row.mainLine = mainLine
-
-                local subLine = MF.UI.CreateFont(row, 9, MF.UI.COL.muted, "LEFT")
-                subLine:SetPoint("BOTTOMLEFT", 10, 5)
-                subLine:SetPoint("RIGHT", -90, 0)
-                row.subLine = subLine
-
-                local rightLine = MF.UI.CreateFont(row, 10, MF.UI.COL.gold, "RIGHT")
-                rightLine:SetPoint("RIGHT", -10, 0)
-                row.rightLine = rightLine
-
-                row:SetScript("OnEnter", function(self)
-                    self:SetBackdropColor(MF.UI.COL.cardHover[1], MF.UI.COL.cardHover[2], MF.UI.COL.cardHover[3], 1)
-                    local r = self._run
-                    if not r then return end
-                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    if self._isLive then
-                        GameTooltip:AddLine("Active Run (Live)", 0.25, 0.78, 0.92)
-                    elseif r.failed then
-                        GameTooltip:AddLine("Run #" .. tostring(r.id or idx) .. " (Failed)", 0.97, 0.44, 0.44)
-                    else
-                        GameTooltip:AddLine("Run #" .. tostring(r.id or idx), 0.25, 0.78, 0.92)
-                    end
-                    GameTooltip:AddDoubleLine("Inside Time:", MF.FormatDuration(r.insideSeconds), 0.8, 0.85, 0.95, 1, 1, 1)
-                    if (r.outsideSeconds or 0) > 0 then
-                        GameTooltip:AddDoubleLine("Outside Time:", MF.FormatDuration(r.outsideSeconds), 0.8, 0.85, 0.95, 0.75, 0.75, 0.8)
-                    end
-                    GameTooltip:AddDoubleLine("Raw Gold:", MF.FormatCoinsText(r.rawGold), 0.8, 0.85, 0.95, 1, 0.82, 0.2)
-                    GameTooltip:AddDoubleLine("Vendor Loot:", MF.FormatCoinsText(r.vendorValue), 0.8, 0.85, 0.95, 0.85, 0.9, 0.95)
-                    if (r.ahValue or 0) > 0 then
-                        GameTooltip:AddDoubleLine("AH Bonus:", MF.FormatCoinsText(r.ahValue), 0.8, 0.85, 0.95, 0.25, 0.78, 0.92)
-                    end
-                    if (r.repairCost or 0) > 0 then
-                        GameTooltip:AddDoubleLine("Repairs:", "-" .. MF.FormatCoinsText(r.repairCost), 0.8, 0.85, 0.95, 0.97, 0.44, 0.44)
-                    end
-                    GameTooltip:AddDoubleLine("Deaths:", tostring(r.deaths or 0), 0.8, 0.85, 0.95, 1, 1, 1)
-                    GameTooltip:AddDoubleLine("Mobs Killed:", tostring(r.mobsKilled or 0), 0.8, 0.85, 0.95, 1, 1, 1)
-                    GameTooltip:AddLine(" ")
-                    if self._isLive then
-                        GameTooltip:AddLine("Left-click to finish & save this run now", 0.3, 0.9, 0.5)
-                        GameTooltip:AddLine("Shift+Left-click to mark run as failed", 0.98, 0.70, 0.24)
-                        GameTooltip:AddLine("Right-click to discard active run", 0.97, 0.44, 0.44)
-                    else
-                        GameTooltip:AddLine("Right-click to delete this run", 0.97, 0.44, 0.44)
-                    end
-                    GameTooltip:Show()
-                end)
-                row:SetScript("OnLeave", function(self)
-                    local bg
-                    if self._isLive then
-                        bg = { 0.08, 0.18, 0.28, 0.96 }
-                    elseif self._isFailed then
-                        bg = { 0.20, 0.08, 0.10, 0.96 }
-                    else
-                        bg = MF.UI.COL.card
-                    end
-                    self:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 1)
-                    GameTooltip:Hide()
-                end)
-                row:SetScript("OnClick", function(self, button)
-                    if self._isLive then
-                        if button == "RightButton" then
-                            MF.RunTracker.FinishRun(true)
-                        elseif IsShiftKeyDown and IsShiftKeyDown() then
-                            MF.RunTracker.FinishRun(false, true)
-                            MF.Print("Active run marked as failed and saved.")
-                        else
-                            MF.RunTracker.FinishRun(false, false)
-                        end
-                    elseif button == "RightButton" and self._run then
-                        MF.RunTracker.DeleteRun(self._dungeonKey, self._run.id)
-                    end
-                end)
-
-                runRowPool[idx] = row
-            end
-
-            row._run = run
-            row._isLive = isLive
-            row._isFailed = (not isLive) and (run.failed and true or false)
-            row._dungeonKey = dungeonKey
-            if isLive then
-                MF.UI.ApplyBackdrop(row, { 0.08, 0.18, 0.28, 0.96 }, MF.UI.COL.accent, 1)
-            elseif row._isFailed then
-                MF.UI.ApplyBackdrop(row, { 0.20, 0.08, 0.10, 0.96 }, MF.UI.COL.bad, 1)
+    -- Update Run History / Graph tab styling and header text
+    if root.runsTabs then
+        for tabID, btn in pairs(root.runsTabs) do
+            if tabID == activeRunsTab then
+                btn._baseBg = { 0.11, 0.30, 0.44, 0.96 }
+                btn._baseBd = MF.UI.COL.accent
+                btn:SetBackdropColor(0.11, 0.30, 0.44, 0.96)
+                btn:SetBackdropBorderColor(MF.UI.COL.accent[1], MF.UI.COL.accent[2], MF.UI.COL.accent[3], 1)
+                btn.label:SetTextColor(MF.UI.COL.text[1], MF.UI.COL.text[2], MF.UI.COL.text[3], 1)
             else
-                MF.UI.ApplyBackdrop(row, MF.UI.COL.card, MF.UI.COL.border, 1)
+                btn._baseBg = MF.UI.COL.card
+                btn._baseBd = MF.UI.COL.border
+                btn:SetBackdropColor(MF.UI.COL.card[1], MF.UI.COL.card[2], MF.UI.COL.card[3], 0.96)
+                btn:SetBackdropBorderColor(MF.UI.COL.border[1], MF.UI.COL.border[2], MF.UI.COL.border[3], 1)
+                btn.label:SetTextColor(MF.UI.COL.sub[1], MF.UI.COL.sub[2], MF.UI.COL.sub[3], 1)
             end
-            row:SetPoint("TOPLEFT", root.runsContent, "TOPLEFT", 0, -((idx - 1) * (rowH + gap)))
-            row:SetPoint("TOPRIGHT", root.runsContent, "TOPRIGHT", 0, -((idx - 1) * (rowH + gap)))
-
-            local sec = math.max(1, run.insideSeconds or 1)
-            local total = (run.rawGold or 0) + (run.vendorValue or 0) + (run.ahValue or 0)
-            local gph = (total * 3600) / sec
-            local deaths = run.deaths or 0
-
-            local pbTag = ""
-            if isLive then
-                pbTag = " |cff3fc7eb[LIVE]|r"
-            elseif row._isFailed then
-                pbTag = " |cffff6b6b[FAILED]|r"
-            else
-                if run.id == st.bestTimeRunID then pbTag = pbTag .. " |cff4ade80[FAST]|r" end
-                if run.id == st.bestRawRunID then pbTag = pbTag .. " |cffffd100[RAW PB]|r" end
-                if run.id == st.bestGphRunID and run.id ~= st.bestRawRunID then pbTag = pbTag .. " |cff3fc7eb[GPH PB]|r" end
-            end
-
-            row.mainLine:SetText(string.format("%s  •  Raw: %s  •  Loot: %s%s",
-                MF.FormatDuration(sec),
-                MF.FormatCoins(run.rawGold or 0, true),
-                MF.FormatCoins((run.vendorValue or 0) + (run.ahValue or 0), true),
-                pbTag
-            ))
-
-            local deathStr = deaths == 0 and "|cff4ade800 deaths|r" or string.format("|cffff6b6b%d %s|r", deaths, deaths == 1 and "death" or "deaths")
-            local whenStr
-            if isLive then
-                whenStr = "In progress (click: save, Shift+click: fail)"
-            elseif row._isFailed then
-                whenStr = "|cffff6b6bFailed|r • " .. MF.FormatAgo(run.endedAt or run.startedAt)
-            else
-                whenStr = MF.FormatAgo(run.endedAt or run.startedAt)
-            end
-            row.subLine:SetText(string.format("%s  •  %s  •  %s",
-                whenStr,
-                deathStr,
-                run.charKey or ""
-            ))
-            row.rightLine:SetText(MF.FormatCoins(gph, true) .. "/hr")
-            row:Show()
         end
-        root.runsContent:SetHeight(math.max(120, #displayList * (rowH + gap)))
+    end
+
+    local runs = MF.GetScopeRuns(dungeonKey)
+
+    if activeRunsTab ~= "history" then
+        if activeRunsTab == "time" then
+            root.runsHeader:SetText("Time per Run  |cff7f8ea3(dashed: avg • red: failed)|r")
+        elseif activeRunsTab == "gold" then
+            root.runsHeader:SetText("Gold per Run  |cff7f8ea3(|cffffd100raw|cff7f8ea3 • |cff3fc7ebloot|cff7f8ea3)|r")
+        else
+            root.runsHeader:SetText("Wins & Fails  |cff7f8ea3(|cff4ade80wins|cff7f8ea3 vs |cffff6b6bfails|cff7f8ea3)|r")
+        end
+        root.runsScroll:Hide()
+        root.runsEmpty:Hide()
+        MF.UI.RunGraphs.Render(root.graphState, activeRunsTab, runs, st)
+    else
+        root.runsHeader:SetText("Run History  |cff7f8ea3(Right-click to delete)|r")
+        MF.UI.RunGraphs.Hide(root.graphState)
+        root.runsScroll:Show()
+
+        -- Populate Run History (live active run first if in this dungeon, then newest completed first)
+        local displayList = {}
+        if st.activeRun then
+            displayList[#displayList + 1] = { isLive = true, run = st.activeRun }
+        end
+        for i = #runs, 1, -1 do
+            displayList[#displayList + 1] = { isLive = false, run = runs[i] }
+        end
+
+        for _, row in ipairs(runRowPool) do row:Hide() end
+
+        if #displayList == 0 then
+            root.runsEmpty:Show()
+            root.runsContent:SetHeight(120)
+        else
+            root.runsEmpty:Hide()
+            local rowH, gap = 36, 4
+            for idx, item in ipairs(displayList) do
+                local run = item.run
+                local isLive = item.isLive
+                local row = runRowPool[idx]
+                if not row then
+                    row = CreateFrame("Button", nil, root.runsContent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+                    row:SetHeight(rowH)
+                    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+                    MF.UI.ApplyBackdrop(row, MF.UI.COL.card, MF.UI.COL.border, 1)
+
+                    local mainLine = MF.UI.CreateFont(row, 11, MF.UI.COL.text, "LEFT")
+                    mainLine:SetPoint("TOPLEFT", 10, -5)
+                    mainLine:SetPoint("RIGHT", -90, 0)
+                    row.mainLine = mainLine
+
+                    local subLine = MF.UI.CreateFont(row, 9, MF.UI.COL.muted, "LEFT")
+                    subLine:SetPoint("BOTTOMLEFT", 10, 5)
+                    subLine:SetPoint("RIGHT", -90, 0)
+                    row.subLine = subLine
+
+                    local rightLine = MF.UI.CreateFont(row, 10, MF.UI.COL.gold, "RIGHT")
+                    rightLine:SetPoint("RIGHT", -10, 0)
+                    row.rightLine = rightLine
+
+                    row:SetScript("OnEnter", function(self)
+                        self:SetBackdropColor(MF.UI.COL.cardHover[1], MF.UI.COL.cardHover[2], MF.UI.COL.cardHover[3], 1)
+                        local r = self._run
+                        if not r then return end
+                        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                        if self._isLive then
+                            GameTooltip:AddLine("Active Run (Live)", 0.25, 0.78, 0.92)
+                        elseif r.failed then
+                            GameTooltip:AddLine("Run #" .. tostring(r.id or idx) .. " (Failed)", 0.97, 0.44, 0.44)
+                        else
+                            GameTooltip:AddLine("Run #" .. tostring(r.id or idx), 0.25, 0.78, 0.92)
+                        end
+                        GameTooltip:AddDoubleLine("Inside Time:", MF.FormatDuration(r.insideSeconds), 0.8, 0.85, 0.95, 1, 1, 1)
+                        if (r.outsideSeconds or 0) > 0 then
+                            GameTooltip:AddDoubleLine("Outside Time:", MF.FormatDuration(r.outsideSeconds), 0.8, 0.85, 0.95, 0.75, 0.75, 0.8)
+                        end
+                        GameTooltip:AddDoubleLine("Raw Gold:", MF.FormatCoinsText(r.rawGold), 0.8, 0.85, 0.95, 1, 0.82, 0.2)
+                        GameTooltip:AddDoubleLine("Vendor Loot:", MF.FormatCoinsText(r.vendorValue), 0.8, 0.85, 0.95, 0.85, 0.9, 0.95)
+                        if (r.ahValue or 0) > 0 then
+                            GameTooltip:AddDoubleLine("AH Bonus:", MF.FormatCoinsText(r.ahValue), 0.8, 0.85, 0.95, 0.25, 0.78, 0.92)
+                        end
+                        if (r.repairCost or 0) > 0 then
+                            GameTooltip:AddDoubleLine("Repairs:", "-" .. MF.FormatCoinsText(r.repairCost), 0.8, 0.85, 0.95, 0.97, 0.44, 0.44)
+                        end
+                        GameTooltip:AddDoubleLine("Deaths:", tostring(r.deaths or 0), 0.8, 0.85, 0.95, 1, 1, 1)
+                        GameTooltip:AddDoubleLine("Mobs Killed:", tostring(r.mobsKilled or 0), 0.8, 0.85, 0.95, 1, 1, 1)
+                        GameTooltip:AddLine(" ")
+                        if self._isLive then
+                            GameTooltip:AddLine("Left-click to finish & save this run now", 0.3, 0.9, 0.5)
+                            GameTooltip:AddLine("Shift+Left-click to mark run as failed", 0.98, 0.70, 0.24)
+                            GameTooltip:AddLine("Right-click to discard active run", 0.97, 0.44, 0.44)
+                        else
+                            GameTooltip:AddLine("Right-click to delete this run", 0.97, 0.44, 0.44)
+                        end
+                        GameTooltip:Show()
+                    end)
+                    row:SetScript("OnLeave", function(self)
+                        local bg
+                        if self._isLive then
+                            bg = { 0.08, 0.18, 0.28, 0.96 }
+                        elseif self._isFailed then
+                            bg = { 0.20, 0.08, 0.10, 0.96 }
+                        else
+                            bg = MF.UI.COL.card
+                        end
+                        self:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 1)
+                        GameTooltip:Hide()
+                    end)
+                    row:SetScript("OnClick", function(self, button)
+                        if self._isLive then
+                            if button == "RightButton" then
+                                MF.RunTracker.FinishRun(true)
+                            elseif IsShiftKeyDown and IsShiftKeyDown() then
+                                MF.RunTracker.FinishRun(false, true)
+                                MF.Print("Active run marked as failed and saved.")
+                            else
+                                MF.RunTracker.FinishRun(false, false)
+                            end
+                        elseif button == "RightButton" and self._run then
+                            MF.RunTracker.DeleteRun(self._dungeonKey, self._run.id)
+                        end
+                    end)
+
+                    runRowPool[idx] = row
+                end
+
+                row._run = run
+                row._isLive = isLive
+                row._isFailed = (not isLive) and (run.failed and true or false)
+                row._dungeonKey = dungeonKey
+                if isLive then
+                    MF.UI.ApplyBackdrop(row, { 0.08, 0.18, 0.28, 0.96 }, MF.UI.COL.accent, 1)
+                elseif row._isFailed then
+                    MF.UI.ApplyBackdrop(row, { 0.20, 0.08, 0.10, 0.96 }, MF.UI.COL.bad, 1)
+                else
+                    MF.UI.ApplyBackdrop(row, MF.UI.COL.card, MF.UI.COL.border, 1)
+                end
+                row:SetPoint("TOPLEFT", root.runsContent, "TOPLEFT", 0, -((idx - 1) * (rowH + gap)))
+                row:SetPoint("TOPRIGHT", root.runsContent, "TOPRIGHT", 0, -((idx - 1) * (rowH + gap)))
+
+                local sec = math.max(1, run.insideSeconds or 1)
+                local total = (run.rawGold or 0) + (run.vendorValue or 0) + (run.ahValue or 0)
+                local gph = (total * 3600) / sec
+                local deaths = run.deaths or 0
+
+                local pbTag = ""
+                if isLive then
+                    pbTag = " |cff3fc7eb[LIVE]|r"
+                elseif row._isFailed then
+                    pbTag = " |cffff6b6b[FAILED]|r"
+                else
+                    if run.id == st.bestTimeRunID then pbTag = pbTag .. " |cff4ade80[FAST]|r" end
+                    if run.id == st.bestRawRunID then pbTag = pbTag .. " |cffffd100[RAW PB]|r" end
+                    if run.id == st.bestGphRunID and run.id ~= st.bestRawRunID then pbTag = pbTag .. " |cff3fc7eb[GPH PB]|r" end
+                end
+
+                row.mainLine:SetText(string.format("%s  •  Raw: %s  •  Loot: %s%s",
+                    MF.FormatDuration(sec),
+                    MF.FormatCoins(run.rawGold or 0, true),
+                    MF.FormatCoins((run.vendorValue or 0) + (run.ahValue or 0), true),
+                    pbTag
+                ))
+
+                local deathStr = deaths == 0 and "|cff4ade800 deaths|r" or string.format("|cffff6b6b%d %s|r", deaths, deaths == 1 and "death" or "deaths")
+                local whenStr
+                if isLive then
+                    whenStr = "In progress (click: save, Shift+click: fail)"
+                elseif row._isFailed then
+                    whenStr = "|cffff6b6bFailed|r • " .. MF.FormatAgo(run.endedAt or run.startedAt)
+                else
+                    whenStr = MF.FormatAgo(run.endedAt or run.startedAt)
+                end
+                row.subLine:SetText(string.format("%s  •  %s  •  %s",
+                    whenStr,
+                    deathStr,
+                    run.charKey or ""
+                ))
+                row.rightLine:SetText(MF.FormatCoins(gph, true) .. "/hr")
+                row:Show()
+            end
+            root.runsContent:SetHeight(math.max(120, #displayList * (rowH + gap)))
+        end
     end
 
     -- Populate Notable Drops

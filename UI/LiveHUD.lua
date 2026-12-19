@@ -172,7 +172,7 @@ function MF.UI.RefreshHUD()
     if mode == "always" then
         shouldShow = true
     elseif mode == "instance" then
-        shouldShow = (metrics ~= nil)
+        shouldShow = (metrics ~= nil) and MF.IsDungeonSelected(metrics.run.dungeonKey)
     end
 
     if not shouldShow then

@@ -23,7 +23,7 @@ MF.DUNGEONS = {
         category = "Forever",
         instanceID = 3065,
         icon = "Interface\\Icons\\INV_Hammer_04",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\HallOfThanes.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\HallOfThanes.blp",
         texCoord = { 0.03, 0.97, 0.05, 0.95 },
         mageTip = "WoW Forever dungeon beneath Ironforge.",
     },
@@ -59,7 +59,7 @@ MF.DUNGEONS = {
         category = "Forever",
         instanceID = 2999,
         icon = "Interface\\Icons\\INV_Crown_01",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\RuinsOfLordaeron.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\RuinsOfLordaeron.blp",
         texCoord = { 0.03, 0.97, 0.05, 0.95 },
         mageTip = "WoW Forever dungeon in Tirisfal Glades.",
     },
@@ -249,7 +249,7 @@ MF.DUNGEONS = {
         category = "Forever",
         instanceID = 2970,
         icon = "Interface\\Icons\\Spell_Frost_SummonWaterElemental",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\DrownedCityHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\DrownedCityHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         mageTip = "WoW Forever sunken city dungeon.",
     },
@@ -261,7 +261,7 @@ MF.DUNGEONS = {
         category = "Forever",
         instanceID = 3039,
         icon = "Interface\\Icons\\INV_Axe_09",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\KroldokHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\KroldokHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         mageTip = "WoW Forever stronghold dungeon.",
     },
@@ -273,7 +273,7 @@ MF.DUNGEONS = {
         category = "Classic",
         instanceID = 349,
         icon = "Interface\\Icons\\INV_Misc_Gem_Pearl_04",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\MaraudonHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\MaraudonHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         popular = true,
         mageTip = "High-cap AoE pulls, Ghost Mushrooms & Elemental Earth.",
@@ -286,7 +286,7 @@ MF.DUNGEONS = {
         category = "Classic",
         instanceID = 109,
         icon = "Interface\\Icons\\INV_Misc_Head_Dragon_Green",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\SunkenTempleHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\SunkenTempleHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         popular = true,
         mageTip = "Whelp/troll AoE packs, Mageweave & vendor greens.",
@@ -299,7 +299,7 @@ MF.DUNGEONS = {
         category = "Forever",
         instanceID = 2994,
         icon = "Interface\\Icons\\INV_Misc_Key_14",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\AlcazPrisonHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\AlcazPrisonHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         mageTip = "WoW Forever prison dungeon off Dustwallow.",
     },
@@ -311,7 +311,7 @@ MF.DUNGEONS = {
         category = "Forever",
         instanceID = 2974,
         icon = "Interface\\Icons\\INV_Misc_MonsterFang_01",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\BlackmawHoldHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\BlackmawHoldHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         mageTip = "WoW Forever high-level hold dungeon.",
     },
@@ -323,7 +323,7 @@ MF.DUNGEONS = {
         category = "Forever",
         instanceID = 3001,
         icon = "Interface\\Icons\\INV_Misc_Orb_05",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\ShapersTerraceHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\ShapersTerraceHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         mageTip = "WoW Forever endgame dungeon.",
     },
@@ -335,7 +335,7 @@ MF.DUNGEONS = {
         category = "Classic",
         instanceID = 230,
         icon = "Interface\\Icons\\Spell_Fire_Fireball02",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\BlackrockDepthsHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\BlackrockDepthsHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         popular = true,
         mageTip = "Dwarf/Arena/Coffer AoE runs: Runecloth, Dark Iron & raw silver.",
@@ -348,7 +348,7 @@ MF.DUNGEONS = {
         category = "Classic",
         instanceID = 429,
         icon = "Interface\\Icons\\Spell_Nature_Thorns",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\DireMaulHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\DireMaulHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         popular = true,
         mageTip = "Lasher AoE farm: Dreamfoil, Gromsblood, Living Essence & vendor greys.",
@@ -361,7 +361,7 @@ MF.DUNGEONS = {
         category = "Classic",
         instanceID = 429,
         icon = "Interface\\Icons\\Spell_Arcane_Arcane01",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\DireMaulWestHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\DireMaulWestHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         mageTip = "Highborne/Tendris AoE & Ace/Libram drops.",
     },
@@ -373,7 +373,7 @@ MF.DUNGEONS = {
         category = "Classic",
         instanceID = 429,
         icon = "Interface\\Icons\\INV_Crown_02",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\DireMaulNorthHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\DireMaulNorthHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         popular = true,
         mageTip = "Gordok hyena/ogre pulls, Major Mana Pots & Tribute vendor loot.",
@@ -386,7 +386,7 @@ MF.DUNGEONS = {
         category = "Classic",
         instanceID = 229,
         icon = "Interface\\Icons\\INV_Misc_Head_Orc_01",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\BlackrockSpireHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\BlackrockSpireHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         mageTip = "Runecloth, Firewater/gem drops & Highborne/Orc packs.",
     },
@@ -398,7 +398,7 @@ MF.DUNGEONS = {
         category = "Classic",
         instanceID = 229,
         icon = "Interface\\Icons\\INV_Misc_Head_Dragon_Black",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\UpperBlackrockSpireHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\UpperBlackrockSpireHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         mageTip = "Dragonkin/Blackhand BoEs, Flask recipes & Runecloth.",
     },
@@ -410,7 +410,7 @@ MF.DUNGEONS = {
         category = "Classic",
         instanceID = 289,
         icon = "Interface\\Icons\\INV_Misc_Bone_Skull_01",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\ScholomanceHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\ScholomanceHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         popular = true,
         mageTip = "Dark Runes, Runecloth & Scourge Stone vendor/rep value.",
@@ -423,7 +423,7 @@ MF.DUNGEONS = {
         category = "Classic",
         instanceID = 329,
         icon = "Interface\\Icons\\Spell_Holy_Purify",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\StratholmeHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\StratholmeHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         popular = true,
         mageTip = "Righteous Orbs, Runecloth & Crimson vendor weapons.",
@@ -436,7 +436,7 @@ MF.DUNGEONS = {
         category = "Classic",
         instanceID = 329,
         icon = "Interface\\Icons\\Spell_Shadow_DeathCoil",
-        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\StratholmeUndeadHome.tga",
+        art = "Interface\\AddOns\\ForeverDungeonJournal\\Media\\StratholmeUndeadHome.blp",
         texCoord = { 0, 1, 0.06, 0.94 },
         popular = true,
         mageTip = "Ziggurat/Abom pulls, Runecloth, Dark Runes & Argent rep.",
@@ -578,7 +578,7 @@ function MF.ResolveCurrentInstance()
     inInstance = okIn and (inInstance == true or inInstance == 1)
     instanceType = MF.PlainString(instanceType)
     if not inInstance then return nil end
-    if instanceType and instanceType ~= "party" and instanceType ~= "raid" then
+    if instanceType == "raid" or (instanceType and instanceType ~= "party") then
         return nil
     end
 
@@ -621,7 +621,7 @@ function MF.ResolveCurrentInstance()
                 return info.key, instanceID, true
             end
         end
-        -- Fallback: track any unrecognized WoW Forever party/raid instance by its live name.
+        -- Fallback: track unrecognized WoW Forever party dungeons by their live name.
         return name, instanceID, true
     end
 

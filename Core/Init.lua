@@ -238,6 +238,13 @@ function MF.InitDB()
     }
 end
 
+function MF.IsDungeonSelected(dungeonKey)
+    return dungeonKey ~= nil
+        and MF.db ~= nil
+        and type(MF.db.selectedDungeons) == "table"
+        and MF.db.selectedDungeons[dungeonKey] == true
+end
+
 function MF.GetScopeRuns(dungeonKey)
     local all = (MF.db and MF.db.runs and MF.db.runs[dungeonKey]) or {}
     local scope = MF.db and MF.db.settings and MF.db.settings.scope or "char"

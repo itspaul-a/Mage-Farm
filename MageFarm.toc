@@ -18,6 +18,7 @@ Core\RunTracker.lua
 UI\Theme.lua
 UI\CelebrationToast.lua
 UI\DungeonPicker.lua
+UI\RunGraphs.lua
 UI\DetailView.lua
 UI\HomeView.lua
 UI\LiveHUD.lua
