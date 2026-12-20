@@ -1,0 +1,9 @@
+# Never ship local dev tools or dev overrides inside MageFarm
+MageFarm_Dev/
+Dev/
+*.dev.lua
+*_dev.lua
+*DevMode*.lua
+*DevPanel*.lua
+.DS_Store
+Thumbs.db
